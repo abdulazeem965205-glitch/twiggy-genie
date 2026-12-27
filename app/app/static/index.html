@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie — Order Food Over MCP</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand-header">
+        <div class="brand-logo">TG</div>
+        <div>
+          <h1>Twiggy Genie</h1>
+          <p class="subtitle">Order Food From Any AI Assistant Over MCP</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Create Account</button>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com" required />
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" required />
+        <button type="submit" class="btn-primary full-width">Sign In</button>
+      </form>
+
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Aarav Sharma" required />
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="aarav@example.com" required />
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Min 4 characters" required />
+        <div class="grid-2">
+          <div>
+            <label>City</label>
+            <select id="reg-city">
+              <option>Bengaluru</option>
+              <option>Mumbai</option>
+              <option>Delhi</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Pune</option>
+            </select>
+          </div>
+          <div>
+            <label>Diet</label>
+            <select id="reg-diet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="egg">Eggetarian</option>
+              <option value="nonveg">Non-Veg</option>
+            </select>
+          </div>
+        </div>
+        <label>Allergens</label>
+        <div class="allergen-grid" id="reg-allergens">
+          <label class="chip-check"><input type="checkbox" value="peanut" /> Peanut</label>
+          <label class="chip-check"><input type="checkbox" value="dairy" /> Dairy</label>
+          <label class="chip-check"><input type="checkbox" value="gluten" /> Gluten</label>
+          <label class="chip-check"><input type="checkbox" value="soy" /> Soy</label>
+          <label class="chip-check"><input type="checkbox" value="egg" /> Egg</label>
+          <label class="chip-check"><input type="checkbox" value="shellfish" /> Shellfish</label>
+          <label class="chip-check"><input type="checkbox" value="tree_nut" /> Tree Nut</label>
+        </div>
+        <button type="submit" class="btn-primary full-width">Create Account</button>
+      </form>
+
+      <div class="divider"><span>OR</span></div>
+      <button class="btn-secondary full-width" onclick="handleQuickDemo()">
+        Quick Demo Login (Bengaluru · Veg · No Peanuts)
+      </button>
+      <p id="auth-error" class="error-msg hidden"></p>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-logo sm">TG</div>
+        <div>
+          <span class="brand-title">Twiggy Genie</span>
+          <span class="badge-mcp">MCP /mcp Ready</span>
+        </div>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-view="genie" onclick="switchView('genie')">Genie AI Chat</button>
+        <button class="nav-btn" data-view="browse" onclick="switchView('browse')">Restaurants & Menu</button>
+        <button class="nav-btn" data-view="orders" onclick="switchView('orders')">Orders</button>
+        <button class="nav-btn" data-view="profile" onclick="switchView('profile')">Profile & Diet</button>
+      </nav>
+      <div class="topbar-right">
+        <span id="user-pill" class="user-pill"></span>
+        <button class="btn-ghost" onclick="logout()">Sign Out</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Main Left Column -->
+      <main class="main-panel">
+        <!-- View 1: Genie AI Chat -->
+        <section id="view-genie" class="view-section">
+          <div class="quick-prompts">
+            <button onclick="sendQuickPrompt('order something spicy under 300 that arrives in 30 minutes')">Spicy under ₹300</button>
+            <button onclick="sendQuickPrompt('a dessert under 150')">Dessert under ₹150</button>
+            <button onclick="sendQuickPrompt('something nice')">Vague: "something nice"</button>
+            <button onclick="sendQuickPrompt('order 10 paneer biryanis for the office')">High-value (&gt;₹2000)</button>
+            <button onclick="sendQuickPrompt('track my order')">Track order</button>
+          </div>
+          <div id="chat-messages" class="chat-messages"></div>
+          <form class="chat-input-bar" onsubmit="handleSendChat(event)">
+            <input id="chat-input" type="text" placeholder="Ask Genie: 'spicy veg dinner under 350, no dairy' or 'confirm'..." autocomplete="off" />
+            <button type="submit" class="btn-primary" id="send-btn">Send</button>
+          </form>
+        </section>
+
+        <!-- View 2: Restaurants & Menu -->
+        <section id="view-browse" class="view-section hidden">
+          <div class="filter-bar">
+            <input id="filter-query" type="text" placeholder="Search restaurant or dish..." />
+            <select id="filter-cuisine">
+              <option value="">All Cuisines</option>
+              <option>South Indian</option>
+              <option>North Indian</option>
+              <option>Biryani</option>
+              <option>Chinese</option>
+              <option>Desserts</option>
+              <option>Healthy</option>
+              <option>Seafood</option>
+              <option>Street Food</option>
+            </select>
+            <label class="inline-check"><input type="checkbox" id="filter-open" checked /> Open only</label>
+            <button class="btn-primary" onclick="loadRestaurants()">Search</button>
+          </div>
+          <div id="restaurants-grid" class="restaurants-grid"></div>
+          <div id="menu-drawer" class="menu-drawer hidden">
+            <div class="menu-header">
+              <div>
+                <h3 id="menu-rest-name"></h3>
+                <p id="menu-rest-meta" class="muted"></p>
+              </div>
+              <button class="btn-ghost" onclick="closeMenu()">Close Menu</button>
+            </div>
+            <div id="menu-dishes" class="dishes-list"></div>
+          </div>
+        </section>
+
+        <!-- View 3: Orders & Tracking -->
+        <section id="view-orders" class="view-section hidden">
+          <div class="section-header">
+            <h2>Your Orders & Live Tracking</h2>
+            <button class="btn-secondary" onclick="loadOrders()">Refresh Status</button>
+          </div>
+          <div id="orders-list" class="orders-list"></div>
+        </section>
+
+        <!-- View 4: User Profile & Dietary Guardrails -->
+        <section id="view-profile" class="view-section hidden">
+          <h2>Profile & Server-Side Dietary Guardrails</h2>
+          <p class="muted">All dietary and allergen rules below are strictly enforced on the server for both Genie AI and MCP tools.</p>
+          <form id="profile-form" class="profile-form" onsubmit="handleSaveProfile(event)">
+            <div class="grid-2">
+              <div>
+                <label>Name</label>
+                <input id="prof-name" type="text" required />
+              </div>
+              <div>
+                <label>City</label>
+                <select id="prof-city">
+                  <option>Bengaluru</option>
+                  <option>Mumbai</option>
+                  <option>Delhi</option>
+                  <option>Hyderabad</option>
+                  <option>Chennai</option>
+                  <option>Pune</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label>Diet</label>
+                <select id="prof-diet">
+                  <option value="veg">Vegetarian</option>
+                  <option value="jain">Jain</option>
+                  <option value="egg">Eggetarian</option>
+                  <option value="nonveg">Non-Veg</option>
+                </select>
+              </div>
+              <div>
+                <label>Budget Alert (INR, optional)</label>
+                <input id="prof-budget" type="number" min="50" placeholder="e.g., 400" />
+              </div>
+            </div>
+            <label>Delivery Address</label>
+            <input id="prof-address" type="text" required />
+            <label>Restricted Allergens (Never allowed in cart)</label>
+            <div class="allergen-grid" id="prof-allergens">
+              <label class="chip-check"><input type="checkbox" value="peanut" /> Peanut</label>
+              <label class="chip-check"><input type="checkbox" value="dairy" /> Dairy</label>
+              <label class="chip-check"><input type="checkbox" value="gluten" /> Gluten</label>
+              <label class="chip-check"><input type="checkbox" value="soy" /> Soy</label>
+              <label class="chip-check"><input type="checkbox" value="egg" /> Egg</label>
+              <label class="chip-check"><input type="checkbox" value="shellfish" /> Shellfish</label>
+              <label class="chip-check"><input type="checkbox" value="tree_nut" /> Tree Nut</label>
+            </div>
+            <button type="submit" class="btn-primary">Save Preferences</button>
+            <span id="profile-status" class="status-msg"></span>
+          </form>
+        </section>
+      </main>
+
+      <!-- Right Sidebar: Live Cart -->
+      <aside class="cart-sidebar">
+        <div class="cart-header">
+          <h3>Live Cart</h3>
+          <button class="btn-ghost sm" onclick="clearUserCart()">Clear</button>
+        </div>
+        <div id="cart-content" class="cart-content">
+          <p class="muted">Your cart is empty.</p>
+        </div>
+        <div id="cart-footer" class="cart-footer hidden">
+          <div class="price-row"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
+          <div class="price-row"><span>Delivery Fee</span><span id="cart-delivery">₹0</span></div>
+          <div class="price-row"><span>GST (5%)</span><span id="cart-tax">₹0</span></div>
+          <div class="price-row total"><span>Total</span><span id="cart-total">₹0</span></div>
+          <div class="eta-line" id="cart-eta"></div>
+          <button class="btn-primary full-width" onclick="openPreviewModal()">Preview & Confirm Order</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Explicit Confirmation Modal -->
+  <div id="confirm-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Confirm Your Order</h3>
+      <div id="confirm-details"></div>
+      <div id="hv-warning-box" class="warning-box hidden">
+        <label class="inline-check">
+          <input type="checkbox" id="hv-confirm-checkbox" />
+          <strong>I explicitly confirm this high-value order (&gt; ₹2,000).</strong>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeConfirmModal()">Cancel</button>
+        <button class="btn-primary" onclick="confirmAndPlaceOrder()">Confirm & Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
