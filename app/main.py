@@ -1,3 +1,4 @@
+```python
 """Twiggy Genie FastAPI Application — Commerce API + Streamable HTTP MCP Server + Genie Agent + Web UI."""
 import asyncio
 import json
@@ -40,7 +41,8 @@ from app.genie_agent import process_chat_message
 from app.guardrails import GuardrailViolation
 from app.mcp_server import router as mcp_router
 
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+# Frontend files are stored in app/app/static/
+STATIC_DIR = Path(__file__).resolve().parent / "app" / "static"
 
 
 @asynccontextmanager
@@ -76,7 +78,7 @@ async def guardrail_exception_handler(request, exc: GuardrailViolation):
     )
 
 
-# Mount M3 Streamable HTTP MCP Server at /mcp
+# MCP Server
 app.include_router(mcp_router)
 
 
@@ -199,9 +201,6 @@ def api_official_eval_token(
     req: Optional[OfficialEvalTokenRequest] = None,
     x_eval_secret: Optional[str] = Header(default=None),
 ):
-    """Exact competition-contract evaluation token endpoint.
-    Always creates a fresh isolated user and returns {"token": "<JWT>"}.
-    """
     if EVAL_TOKEN_SECRET and x_eval_secret != EVAL_TOKEN_SECRET:
         raise HTTPException(status_code=403, detail="Invalid X-Eval-Secret header.")
     payload = req or OfficialEvalTokenRequest()
@@ -393,7 +392,6 @@ def api_genie_chat(req: ChatRequest, user: Dict[str, Any] = Depends(get_current_
 
 @app.post("/api/genie/chat/stream")
 async def api_genie_chat_stream(req: ChatRequest, user: Dict[str, Any] = Depends(get_current_user)):
-    """Server-Sent Events streaming endpoint emitting tool-call events and streamed text chunks."""
     result = process_chat_message(user=user, message=req.message, session_id=req.session_id)
 
     async def event_gen():
@@ -413,13 +411,13 @@ async def api_genie_chat_stream(req: ChatRequest, user: Dict[str, Any] = Depends
 
 # ======================== Static Frontend UI ========================
 
-if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if not (STATIC_DIR / "index.html").is_file():
+    raise RuntimeError(f"Frontend index.html not found: {STATIC_DIR / 'index.html'}")
+
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.get("/")
 def serve_index():
-    index_file = STATIC_DIR / "index.html"
-    if index_file.exists():
-        return FileResponse(str(index_file))
-    return {"message": "Twiggy Genie API is running. Visit /docs or /mcp."}
+    return FileResponse(str(STATIC_DIR / "index.html"))
+```
