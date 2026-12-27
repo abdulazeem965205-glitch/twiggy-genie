@@ -1,4 +1,3 @@
-```python
 """Twiggy Genie FastAPI Application — Commerce API + Streamable HTTP MCP Server + Genie Agent + Web UI."""
 import asyncio
 import json
@@ -420,4 +419,3 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 @app.get("/")
 def serve_index():
     return FileResponse(str(STATIC_DIR / "index.html"))
-```
